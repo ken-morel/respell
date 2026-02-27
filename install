@@ -29,5 +29,8 @@ cat - | respell $(realpath /usr/share/respell/$lang.txt)
     sudo chmod a+r /usr/share/respell/$lang.txt
     echo "   building and testing..."
     echo "This is a test" | sudo /usr/bin/respell-$lang
-
 end
+
+echo "Installing rrr script"
+sudo rm /usr/share/rrr/launchers/respell
+sudo cp rrr/respell /usr/share/rrr/launchers/

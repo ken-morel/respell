@@ -1,0 +1,29 @@
+#!/usr/bin/env fish
+while true
+    read -l sentinel
+    if test "$sentinel" = kill
+        exit 0
+    end
+
+    read -l runtype
+
+    # Read lines until the sentinel is found again
+    set text ""
+    while read -l line
+        if test "$line" = "$sentinel"
+            break
+        end
+        set -a text $line
+    end
+
+    if test "$runtype" = .p
+        echo -n "respell> "
+    else if ! which "respell-$runtype" &>1 >/dev/null
+        echo "Language '$runtype' not installed"
+    else
+        string join \n $text | respell-$runtype
+    end
+
+    # Print the sentinel to signal completion
+    echo "$sentinel"
+end
