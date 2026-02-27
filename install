@@ -1,0 +1,33 @@
+#!/usr/bin/fish
+
+if test "$CC" = ""
+    set CC clang
+end
+
+echo "Building respell"
+mkdir -p bin
+$CC src/main.c -o bin/respell
+
+echo "Built bin/respell with size $(du -sh bin/respell)"
+
+echo "Copying respell to /usr/bin ..."
+sudo cp bin/respell /usr/bin/
+
+echo "Installing respell wordlists to /usr/share/respell"
+sudo mkdir -p /usr/share/respell
+
+for lang in (ls lists/*.txt | string match -rg 'lists/(\w+)\.txt')
+    echo " - installing language $eng"
+    echo "\
+#!/usr/bin/sh
+
+cat - | respell $(realpath /usr/share/respell/$lang.txt)
+" | sudo tee /usr/bin/respell-$lang
+    sudo chmod +x /usr/bin/respell-$lang
+    sudo cp "lists/$lang.txt" /usr/share/respell/
+    sudo rm -rf /usr/share/respell/$lang.txt.bin; and echo "Removed previous .bin"
+    sudo chmod a+r /usr/share/respell/$lang.txt
+    echo "   building and testing..."
+    echo "This is a test" | sudo /usr/bin/respell-$lang
+
+end
