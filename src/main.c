@@ -368,7 +368,7 @@ int main(int argc, const char **argv) {
   atexit(clear_gr);
   // sweep spot is 300000
   if (argc == 2) {
-    int ret = load_file(&m, argv[1], 300000, 3);
+    int ret = load_file(&m, argv[1], 150000, 2);
     if (ret >= 0)
       return correct_stdin(m);
     else
