@@ -47,7 +47,7 @@ typedef struct {
 WordList load_words(const char *path, size_t n_words) {
   FILE *f = fopen(path, "r");
   if (!f) {
-    perror("Make sure the dictionarry's there");
+    perror("Make sure the dictionary's there");
     exit(1);
   }
 
@@ -355,7 +355,7 @@ int correct_stdin(DeletesMap d) {
 
       uint64_t word = guess_word_from_deletes(d, buffer);
       if (word == d.words.length)
-        printf("|%s|", buffer);
+        printf("%s", buffer);
       else
         printf("%s", &d.words.words[d.words.indices[word]]);
     }
@@ -368,14 +368,14 @@ int main(int argc, const char **argv) {
   atexit(clear_gr);
   // sweep spot is 300000
   if (argc == 2) {
-    int ret = load_file(&m, argv[1], 150000, 2);
+    int ret = load_file(&m, argv[1], 100000, 2);
     if (ret >= 0)
       return correct_stdin(m);
     else
       printf("Error loading data: %d", ret);
   } else {
     puts("respell, Spelling corrector usage:\n"
-         "pipe to: respell <wordlist>\n"
+         "pipe to: respell </path/to/wordlist.txt>\n"
          "  echo Hello world | respell /usr/share/respell/en.txt\n");
   }
 
