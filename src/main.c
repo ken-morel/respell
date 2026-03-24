@@ -4,8 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+_Static_assert(sizeof(char) == 1, "Bugs are comming ");
+
 // garbage register
 int gr(void *ptr) {
+  // actually more an arena
   static void **gr_reg = NULL;
   static size_t gr_len = 0;
   if (ptr) {
@@ -261,7 +264,7 @@ DeletesMap create_deletes(WordList words, int cache_distance) {
                       .cache_distance = cache_distance};
 }
 
-uint64_t guess_word_from_deletes(DeletesMap d, char *word) {
+uint64_t guess_word_from_deletes(DeletesMap d, char *word, uint8_t *distance) {
   int word_len = strlen(word);
   uint64_t n_input_deletes = count_deletes(word, d.cache_distance);
   uint64_t *input_deletes = calloc(n_input_deletes, sizeof(uint64_t));
@@ -294,8 +297,11 @@ uint64_t guess_word_from_deletes(DeletesMap d, char *word) {
         if (d.dict[j] == hash && n_deletes + input_distance < found_distance) {
           found = i;
           found_distance = n_deletes + input_distance;
-          if (found_distance == 0)
+          if (found_distance == 0) {
+            if (distance)
+              *distance = found_distance;
             return found;
+          }
         }
       }
     }
@@ -303,6 +309,10 @@ uint64_t guess_word_from_deletes(DeletesMap d, char *word) {
 
   // FIX: Freeing to prevent memory leak
   free(input_deletes);
+
+  if (distance)
+    *distance = found_distance;
+
   return found;
 }
 
@@ -321,52 +331,80 @@ int load_file(DeletesMap *d, const char *wordlist, size_t n_words,
     *d = create_deletes(words, cache_distance);
     return dump_deletes(*d, bin_path);
   } else
-
     return 0;
 }
 
 void clear_gr() { assert(!gr(NULL)); }
 
-int is_word(unsigned char c) {
+static inline int is_word(unsigned char c) {
   return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') ||
          ('1' <= c && c <= '0');
 }
+static inline int is_subword_sep(unsigned char c) {
+  return c == '-' || c == '\'';
+}
 int correct_stdin(DeletesMap d) {
-  char buffer[200];
-  int buffer_len;
+  char buffer[200] = {0};
+  int8_t buffer_len = 0;
+  char sub_word[200];
+  uint8_t sub_word_len = 0;
+  uint8_t distances[5][2] = {0};
 
   char ch = fgetc(stdin);
 
-  while (1) {
-    memset(buffer, 0, sizeof(buffer));
-    buffer_len = 0;
+  for (;;) {
+    while (is_word(ch) ||
+           is_subword_sep(ch) && strlen(buffer) < sizeof(buffer) - 1) {
+      buffer[buffer_len++] = ch;
 
-    if (ch == EOF)
-      return 0;
-    else if (!is_word(ch)) {
-      printf("%c", ch);
       ch = fgetc(stdin);
-    } else {
-
-      do {
-        buffer[buffer_len++] = ch;
-        ch = fgetc(stdin);
-      } while (is_word(ch) && buffer_len < sizeof(buffer));
-
-      uint64_t word = guess_word_from_deletes(d, buffer);
-      if (word == d.words.length)
-        printf("%s", buffer);
-      else
-        printf("%s", &d.words.words[d.words.indices[word]]);
     }
+
+    char *buffer_head = buffer;
+    while (buffer_head[0] !=
+           '\0') { // we pass through all sub words and strip them
+      memset(sub_word, 0, sizeof(sub_word));
+      sub_word_len = 0;
+
+      uint8_t best_len = strlen(buffer_head);
+      uint8_t best_distance = strlen(buffer_head);
+      uint64_t best_word = d.words.length;
+      for (size_t len = 0; len <= strlen(buffer_head); len++) {
+        if (is_subword_sep(buffer_head[len]) || len >= strlen(buffer_head)) {
+          // we just passed a possible word!!!
+          uint8_t this_distance = sub_word_len;
+          uint64_t this_guess =
+              guess_word_from_deletes(d, sub_word, &this_distance);
+          if (this_guess < d.words.length && this_distance <= best_distance) {
+            best_len = len;
+            best_distance = this_distance;
+            best_word = this_guess;
+            // you may skip if the guess is a perfect match
+          }
+        }
+        sub_word[sub_word_len++] = buffer_head[ch];
+      }
+      buffer_head += best_len;
+      printf("%s", &d.words.words[d.words.indices[best_word]]);
+    }
+    buffer_len = 0;
+    memset(buffer, 0, sizeof(buffer));
+
+    if (ch == EOF) {
+      break;
+    } else {
+      printf("%c", ch);
+    }
+    ch = fgetc(stdin);
+
     fflush(stdout);
   }
+  return 0;
 }
 
 int main(int argc, const char **argv) {
   DeletesMap m;
   atexit(clear_gr);
-  // sweep spot is 300000
   if (argc == 2) {
     int ret = load_file(&m, argv[1], 100000, 2);
     if (ret >= 0)
