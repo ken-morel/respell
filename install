@@ -6,6 +6,7 @@ end
 
 echo "Building respell"
 mkdir -p bin
+
 $CC src/main.c -O3 -o bin/respell
 
 echo "Built bin/respell with size $(du -sh bin/respell)"
