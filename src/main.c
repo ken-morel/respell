@@ -373,7 +373,7 @@ void apply_case(char *w, WordCase c) {
 
 static inline int is_word_char(unsigned char c) {
   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-         (c >= '0' && c <= '9') || (c == '\'');
+         (c >= '0' && c <= '9') || (c == '\'') || (c >= 128);
 }
 int correct_stdin(DeletesMap d) {
   char buf[256];

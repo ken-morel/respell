@@ -1,6 +1,6 @@
 # respell
 
-Respell is a small C program which does word-level spell correction.
+Respell is a small C program which does word-level spell correction. I actually made it to use from helix but it's perfectly usable anywhere else.
 
 ## How to use it?
 
@@ -34,3 +34,27 @@ I believe 2 deletes is plenty enough, and even too much considering it will matc
 By default, respell uses `1` delete and `150k` words. To install you can tweak the install.fish script at repository root, it compiles respell, runs it over the different wordlists in ./lists and for each list it generates a `respell-{lang}` alias in /usr/bin which call the `respell` executable.
 
 You can add options when compiling, like `-DN_WORDS=50000` and `-DN_DELETES=2` to override the defaults.
+
+By default, if you run `fish install` from repository root, the install script will install respell at /usr/bin; install wordlists and binaries at /usr/share/respell, and setup an alias for /usr/bin/respell-en
+
+### Keybindings
+
+You will surely want to create keybindings to use it from helix, usually I just create shell aliases, but since I recently had to use it more often.
+
+``` toml
+[keys.select."A-space"]
+s = "@|respell-en" # You can edit the command to change the language
+
+# OR
+s = "@|respell-en<ret>"
+s = ":pipe respell-en"
+```
+
+But if you prefer using shell aliases, you may like:
+
+``` nu
+# nu shell
+alias ren = respell-en
+```
+
+And just type `|ren`
